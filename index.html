@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11101b"><title>Пукни Котик — редактор игр</title>
+<style>
+:root{color-scheme:dark;--bg:#11101b;--panel:#1b1929;--panel2:#242137;--pink:#ff70bd;--purple:#9b7bff;--text:#f7f3ff;--muted:#aaa4bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#302044 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui, sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #ffffff18;background:#11101bdd;position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}
+.logo{font-weight:900;font-size:19px}.logo span{color:var(--pink)}button{border:0;border-radius:12px;padding:11px 15px;color:white;font-weight:700;background:linear-gradient(120deg,var(--purple),var(--pink));cursor:pointer}button.secondary{background:var(--panel2);border:1px solid #ffffff18}button:disabled{opacity:.45}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns: minmax(0,1.1fr) minmax(280px,.9fr);gap:15px}
+.panel{background:#1b1929eF;border:1px solid #ffffff16;border-radius:18px;padding:14px;box-shadow:0 12px 40px #0003}.panel h2{font-size:15px;margin:0 0 12px;color:#e8ddff}
+.stage{height:300px;background:linear-gradient(#29233d,#171626);border:1px solid #ffffff20;border-radius:14px;position:relative;overflow:hidden;touch-action:manipulation}
+#sprite{position:absolute;left:45%;top:42%;font-size:58px;transform:translate(-50%,-50%);transition:left .35s,top .35s}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:7px;margin-bottom:12px}.tab{padding:8px 11px;background:var(--panel2);border-radius:10px;font-size:13px}
+.block-list{display:flex;flex-wrap:wrap;gap:8px}.block{padding:10px 12px;border-radius:11px;font-weight:700;font-size:13px;touch-action:manipulation;user-select:none}.motion{background:#6550b8}.looks{background:#b64e91}.control{background:#a66a32}
+.workspace{min-height:145px;border:1px dashed #81769e;border-radius:13px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.command{padding:10px 12px;border-radius:10px;background:#383052;display:flex;justify-content:space-between;align-items:center}
+.command button{padding:4px 8px;background:#ffffff20}.empty{color:var(--muted);text-align:center;padding:35px 8px}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff22;background:#12111d;color:white;margin:5px 0 10px}
+@media(max-width:720px){main{grid-template-columns:1fr;padding:10px}.stage{height:260px}header{padding:12px}.logo{font-size:16px}}
+</style></head>
+<body>
+<header><div class="logo">💨🐱 <span>Пукни Котик</span></div><div class="muted">редактор 0.1</div></header>
+<main>
+<section class="panel">
+<h2>🎮 Сцена игры</h2><div class="stage" id="stage"><div id="sprite">🐱</div></div>
+<div class="toolbar"><button id="run">▶ Запустить</button><button class="secondary" id="stop">■ Стоп</button><button class="secondary" id="reset">↺ Сброс</button></div>
+<p class="muted" id="status">Добавь блоки в программу и нажми «Запустить».</p>
+</section>
+<section class="panel">
+<h2>🧩 Программирование блоками</h2>
+<div class="tabs"><span class="tab">Движение</span><span class="tab">Внешность</span><span class="tab">Управление</span></div>
+<div class="block-list">
+<button class="block motion" data-type="move">➡️ Идти 50 шагов</button>
+<button class="block motion" data-type="up">⬆️ Вверх 30</button>
+<button class="block looks" data-type="say">💬 Сказать «Привет!»</button>
+<button class="block looks" data-type="cat">🐱 Стать котиком</button>
+<button class="block control" data-type="wait">⏱ Ждать 1 сек.</button>
+</div>
+<h2 style="margin-top:18px">Моя программа</h2>
+<div class="workspace" id="workspace"><div class="empty" id="empty">Нажимай на блоки выше, чтобы добавить их сюда.</div></div>
+<div class="toolbar"><button class="secondary" id="clear">Очистить программу</button><button class="secondary" id="save">Сохранить</button></div>
+<p class="muted" id="saveStatus">Проект сохраняется на этом устройстве.</p>
+</section>
+<section class="panel" style="grid-column:1/-1">
+<h2>🛠️ Объект игры</h2><label class="muted" for="emoji">Персонаж (эмодзи)</label><input id="emoji" maxlength="4" value="🐱"><p class="muted">Это первый прототип: блоки уже можно добавлять, запускать, удалять и сохранять. Следом сделаем перетаскивание блоков и загрузку собственных картинок.</p>
+</section></main>
+<script>
+const workspace=document.querySelector('#workspace'),sprite=document.querySelector('#sprite'),status=document.querySelector('#status');
+let program=[],running=false,token=0,x=45,y=42;
+const labels={move:'➡️ Идти 50 шагов',up:'⬆️ Вверх 30',say:'💬 Сказать «Привет!»',cat:'🐱 Стать котиком',wait:'⏱ Ждать 1 сек.'};
+function render(){workspace.innerHTML='';if(!program.length){workspace.innerHTML='<div class="empty">Нажимай на блоки выше, чтобы добавить их сюда.</div>';return}program.forEach((type,i)=>{const el=document.createElement('div');el.className='command';const t=document.createElement('span');t.textContent=(i+1)+'. '+labels[type];const b=document.createElement('button');b.textContent='✕';b.onclick=()=>{program.splice(i,1);render()};el.append(t,b);workspace.append(el)})}
+document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{if(running)return;program.push(b.dataset.type);render()});
+function place(){sprite.style.left=x+'%';sprite.style.top=y+'%'}
+function sleep(ms,id){return new Promise(resolve=>setTimeout(()=>resolve(id===token),ms))}
+async function run(){if(running||!program.length){if(!program.length)status.textContent='Сначала добавь хотя бы один блок.';return}running=true;const id=++token;status.textContent='Программа выполняется…';for(const cmd of program){if(id!==token)break;if(cmd==='move'){x=Math.min(90,x+10);place()}if(cmd==='up'){y=Math.max(12,y-10);place()}if(cmd==='say'){sprite.textContent='💬';await sleep(800,id);sprite.textContent=document.querySelector('#emoji').value||'🐱'}if(cmd==='cat'){sprite.textContent=document.querySelector('#emoji').value||'🐱'}if(cmd==='wait'){if(!await sleep(1000,id))break}else{if(!await sleep(350,id))break}}running=false;if(id===token)status.textContent='Готово! 🎉'}
+document.querySelector('#run').onclick=run;document.querySelector('#stop').onclick=()=>{token++;running=false;status.textContent='Остановлено.'};document.querySelector('#reset').onclick=()=>{token++;running=false;x=45;y=42;sprite.textContent=document.querySelector('#emoji').value||'🐱';place();status.textContent='Сцена сброшена.'};document.querySelector('#clear').onclick=()=>{program=[];render()};document.querySelector('#emoji').oninput=e=>{if(!running)sprite.textContent=e.target.value||'🐱'};
+document.querySelector('#save').onclick=()=>{localStorage.setItem('pukni-kotik-project',JSON.stringify({program,emoji:document.querySelector('#emoji').value}));document.querySelector('#saveStatus').textContent='Сохранено на этом устройстве ✓'};
+try{const saved=JSON.parse(localStorage.getItem('pukni-kotik-project'));if(saved){program=Array.isArray(saved.program)?saved.program.filter(v=>labels[v]):[];document.querySelector('#emoji').value=saved.emoji||'🐱';sprite.textContent=saved.emoji||'🐱';render()}}catch(e){}
+</script></body></html>
