@@ -17,7 +17,7 @@ main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-column
 .block-list{display:flex;flex-wrap:wrap;gap:8px}.block{padding:10px 12px;border-radius:11px;font-weight:700;font-size:13px;touch-action:manipulation;user-select:none}.motion{background:#6550b8}.looks{background:#b64e91}.control{background:#a66a32}
 .workspace{min-height:145px;border:1px dashed #81769e;border-radius:13px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .command{padding:10px 12px;border-radius:10px;background:#383052;display:flex;justify-content:space-between;align-items:center}
-.command button{padding:4px 8px;background:#ffffff20}.command .param{width:88px;margin:0 6px;padding:7px;border-radius:8px;border:1px solid #ffffff30;background:#171525;color:white}.command .param.textparam{width:min(42%,180px)}.empty{color:var(--muted);text-align:center;padding:35px 8px}
+.command button{padding:4px 8px;background:#ffffff20}.command.dragging{opacity:.35;outline:2px dashed var(--pink)}.dropzone{min-height:12px;border:1px dashed transparent;border-radius:8px;color:var(--muted);font-size:11px;text-align:center;padding:2px;transition:.15s}.dropzone:empty{height:9px}.dropzone.over{min-height:34px;border-color:var(--pink);background:#ff70bd18;color:#ffd2eb;padding:8px}.drag-handle{cursor:grab;touch-action:pan-y;user-select:none;padding:3px 7px;border-radius:7px;background:#ffffff14;color:#e9dfff}.command .param{width:88px;margin:0 6px;padding:7px;border-radius:8px;border:1px solid #ffffff30;background:#171525;color:white}.command .param.textparam{width:min(42%,180px)}.empty{color:var(--muted);text-align:center;padding:35px 8px}
 input{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff22;background:#12111d;color:white;margin:5px 0 10px}
 @media(max-width:720px){main{grid-template-columns:1fr;padding:10px}.stage{height:260px}header{padding:12px}.logo{font-size:16px}}
 </style></head>
@@ -44,7 +44,7 @@ input{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff22;back
 <button class="block control" data-type="ifRight">↪️ Иначе (котик справа)</button>
 </div>
 <h2 style="margin-top:18px">Моя программа</h2>
-<div class="workspace" id="workspace"><div class="empty" id="empty">Нажимай на блоки выше, чтобы добавить их сюда.</div></div>
+<div class="workspace" id="workspace"><div class="empty" id="empty">Нажимай на блоки выше, чтобы добавить их сюда. Затем перетаскивай блоки за ручку ⠿, чтобы менять порядок и вкладывать их в циклы/условия.</div></div>
 <div class="toolbar"><button class="secondary" id="clear">Очистить программу</button><button class="secondary" id="save">Сохранить</button></div>
 <p class="muted" id="saveStatus">Проект сохраняется на этом устройстве.</p>
 </section>
@@ -59,8 +59,14 @@ const defaults={move:50,up:30,say:'Привет!',wait:1,repeat:3,forever:0,ifLe
 function normalizeBlock(raw){const b=typeof raw==='string'?{type:raw}:raw||{};return {type:b.type,value:b.value??defaults[b.type]??'',children:Array.isArray(b.children)?b.children.map(normalizeBlock):[],elseChildren:Array.isArray(b.elseChildren)?b.elseChildren.map(normalizeBlock):[]}}
 function normalizeTree(list){return Array.isArray(list)?list.map(normalizeBlock).filter(b=>labels[b.type]):[]}
 function makeParam(block,el){if(['move','up','wait','repeat'].includes(block.type)){const input=document.createElement('input');input.className='param';input.type='number';input.min=0;input.max=block.type==='wait'?60:(block.type==='repeat'?50:500);input.step=block.type==='wait'?'0.1':'1';input.value=block.value;input.setAttribute('aria-label','Параметр блока');input.oninput=()=>block.value=Math.max(0,Number(input.value)||0);const unit=document.createElement('small');unit.textContent=block.type==='wait'?'сек.':block.type==='repeat'?'раз':'шагов';el.append(input,unit)}else if(block.type==='say'){const input=document.createElement('input');input.className='param textparam';input.type='text';input.maxLength=80;input.value=block.value;input.placeholder='Что сказать?';input.oninput=()=>block.value=input.value;el.append(input)}}
-function renderList(list,parent,branch){if(!list.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='Перетащи сюда следующий блок кнопкой выше или оставь пустым.';parent.append(empty);return}
-list.forEach((block,i)=>{const card=document.createElement('div');card.className='command';card.style.display='block';card.style.background='#383052';const top=document.createElement('div');top.style.display='flex';top.style.flexWrap='wrap';top.style.alignItems='center';top.style.gap='6px';const name=document.createElement('strong');name.textContent=labels[block.type]||'Блок';top.append(name);makeParam(block,top);
+let dragSource=null,touchDrag=null;
+function containsList(block,target){if(block.children===target||block.elseChildren===target)return true;return [...block.children,...block.elseChildren].some(child=>containsList(child,target))}
+function moveBlock(fromList,fromIndex,toList,toIndex){const block=fromList[fromIndex];if(!block||containsList(block,toList))return;fromList.splice(fromIndex,1);if(fromList===toList&&fromIndex<toIndex)toIndex--;toList.splice(Math.max(0,Math.min(toIndex,toList.length)),0,block);dragSource=null;touchDrag=null;render()}
+function makeDropZone(list,index){const zone=document.createElement('div');zone.className='dropzone';zone.textContent='';zone.dataset.drop='1';zone.addEventListener('dragover',e=>{if(dragSource){e.preventDefault();zone.classList.add('over')}});zone.addEventListener('dragleave',()=>zone.classList.remove('over'));zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('over');if(dragSource)moveBlock(dragSource.list,dragSource.index,list,index)});zone.addEventListener('pointerup',e=>{if(touchDrag&&e.pointerType==='touch'){const source=touchDrag;touchDrag=null;moveBlock(source.list,source.index,list,index)}});return zone}
+function renderList(list,parent){parent.append(makeDropZone(list,0));list.forEach((block,i)=>{const card=document.createElement('div');card.className='command';card.style.display='block';card.style.background='#383052';card.draggable=true;card.addEventListener('dragstart',e=>{dragSource={list,index:i};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','pukni-block');card.classList.add('dragging')});card.addEventListener('dragend',()=>{card.classList.remove('dragging');dragSource=null;document.querySelectorAll('.dropzone.over').forEach(z=>z.classList.remove('over'))});
+const top=document.createElement('div');top.style.display='flex';top.style.flexWrap='wrap';top.style.alignItems='center';top.style.gap='6px';
+const handle=document.createElement('span');handle.className='drag-handle';handle.textContent='⠿ Перетащить';handle.title='Зажми и перетащи блок';handle.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchDrag={list,index};}});handle.addEventListener('pointercancel',()=>touchDrag=null);top.append(handle);
+const name=document.createElement('strong');name.textContent=labels[block.type]||'Блок';top.append(name);makeParam(block,top);
 const remove=document.createElement('button');remove.textContent='✕';remove.title='Удалить блок';remove.onclick=()=>{list.splice(i,1);render()};top.append(remove);card.append(top);
 if(['repeat','forever','ifLeft','ifRight'].includes(block.type)){
 const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';
@@ -70,7 +76,7 @@ card.append(actions);
 const inner=document.createElement('div');inner.style.cssText='margin:8px 0 0 12px;padding:9px;border-left:3px solid #9b7bff;background:#211d32;border-radius:8px';const caption=document.createElement('small');caption.style.color='#cbbcff';caption.textContent=block.type==='repeat'?'ПОВТОРЯТЬ ВНУТРИ':block.type==='forever'?'ВСЕГДА ВЫПОЛНЯТЬ':'ТОГДА';inner.append(caption);renderList(block.children,inner);card.append(inner);
 if(block.type==='ifLeft'){const alt=document.createElement('div');alt.style.cssText='margin:8px 0 0 12px;padding:9px;border-left:3px solid #ff70bd;background:#302033;border-radius:8px';const cap=document.createElement('small');cap.style.color='#ffaad7';cap.textContent='ИНАЧЕ';alt.append(cap);renderList(block.elseChildren,alt);card.append(alt)}
 }
-parent.append(card)});
+parent.append(card);parent.append(makeDropZone(list,i+1))});
 }
 function render(){workspace.innerHTML='';renderList(program,workspace)}
 document.querySelectorAll('[data-type]').forEach(btn=>btn.onclick=()=>{if(running)return;const type=btn.dataset.type;program.push(normalizeBlock({type,value:defaults[type]??''}));render()});
