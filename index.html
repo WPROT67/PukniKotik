@@ -8,30 +8,26 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#302044 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui, sans-serif}
 header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #ffffff18;background:#11101bdd;position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}
 .logo{font-weight:900;font-size:19px}.logo span{color:var(--pink)}button{border:0;border-radius:12px;padding:11px 15px;color:white;font-weight:700;background:linear-gradient(120deg,var(--purple),var(--pink));cursor:pointer}button.secondary{background:var(--panel2);border:1px solid #ffffff18}button:disabled{opacity:.45}
-main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns: minmax(0,1.1fr) minmax(280px,.9fr);gap:15px}
+main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(180px,.72fr) minmax(340px,1.65fr) minmax(250px,.9fr);gap:14px;align-items:start}
 .panel{background:#1b1929eF;border:1px solid #ffffff16;border-radius:18px;padding:14px;box-shadow:0 12px 40px #0003}.panel h2{font-size:15px;margin:0 0 12px;color:#e8ddff}
 .stage{height:300px;background:linear-gradient(#29233d,#171626);border:1px solid #ffffff20;border-radius:14px;position:relative;overflow:hidden;touch-action:manipulation}
 #sprite{position:absolute;left:45%;top:42%;font-size:58px;transform:translate(-50%,-50%);transition:left .35s,top .35s}.bubble{display:none;position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:80%;padding:10px 14px;border-radius:16px;background:#fff;color:#29233d;font-weight:700;box-shadow:0 5px 18px #0005;text-align:center;overflow-wrap:anywhere}.bubble:after{content:'';position:absolute;left:50%;bottom:-8px;border-width:9px 8px 0;border-style:solid;border-color:#fff transparent transparent;transform:translateX(-50%)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted);font-size:13px}
 .tabs{display:flex;gap:7px;margin-bottom:12px}.tab{padding:8px 11px;background:var(--panel2);border-radius:10px;font-size:13px}
 .block-list{display:flex;flex-wrap:wrap;gap:8px}.block{padding:10px 12px;border-radius:11px;font-weight:700;font-size:13px;touch-action:manipulation;user-select:none}.motion{background:#6550b8}.looks{background:#b64e91}.control{background:#a66a32}
-.workspace{min-height:145px;border:1px dashed #81769e;border-radius:13px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.command{padding:10px 12px;border-radius:10px;background:#383052;display:flex;justify-content:space-between;align-items:center}
+.workspace{min-height:520px;border:1px solid #ffffff20;border-radius:13px;padding:14px;display:flex;flex-direction:column;gap:7px;background-color:#171625;background-image:radial-gradient(#77708d55 1px,transparent 1px);background-size:18px 18px;overflow:auto;touch-action:pan-y}.workspace:empty{min-height:520px}
+.command{padding:10px 12px;border-radius:10px 13px 13px 10px;background:#383052;display:flex;justify-content:space-between;align-items:center;max-width:100%;border-left:5px solid #b69cff;box-shadow:0 3px 0 #171321}
 .command button{padding:4px 8px;background:#ffffff20}.command.dragging{opacity:.35;outline:2px dashed var(--pink)}.dropzone{min-height:12px;border:1px dashed transparent;border-radius:8px;color:var(--muted);font-size:11px;text-align:center;padding:2px;transition:.15s}.dropzone:empty{height:9px}.dropzone.over{min-height:34px;border-color:var(--pink);background:#ff70bd18;color:#ffd2eb;padding:8px}.drag-handle{cursor:grab;touch-action:pan-y;user-select:none;padding:3px 7px;border-radius:7px;background:#ffffff14;color:#e9dfff}.command .param{width:88px;margin:0 6px;padding:7px;border-radius:8px;border:1px solid #ffffff30;background:#171525;color:white}.command .param.textparam{width:min(42%,180px)}.empty{color:var(--muted);text-align:center;padding:35px 8px}
 input{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff22;background:#12111d;color:white;margin:5px 0 10px}
-@media(max-width:720px){main{grid-template-columns:1fr;padding:10px}.stage{height:260px}header{padding:12px}.logo{font-size:16px}}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:10px;gap:10px}.workspace,.workspace:empty{min-height:430px}.stage{height:240px}header{padding:12px}.logo{font-size:16px}.block-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.block-list .block{width:100%;min-height:48px}}
 </style></head>
 <body>
 <header><div class="logo">💨🐱 <span>Пукни Котик</span></div><div class="muted">редактор 0.1</div></header>
 <main>
-<section class="panel">
-<h2>🎮 Сцена игры</h2><div class="stage" id="stage"><div id="sprite">🐱</div><div class="bubble" id="bubble"></div></div>
-<div class="toolbar"><button id="run">▶ Запустить</button><button class="secondary" id="stop">■ Стоп</button><button class="secondary" id="reset">↺ Сброс</button></div>
-<p class="muted" id="status">Добавь блоки в программу и нажми «Запустить».</p>
-</section>
-<section class="panel">
-<h2>🧩 Программирование блоками</h2>
+<section class="panel" id="palettePanel">
+<h2>🧩 Блоки</h2>
 <div class="tabs"><span class="tab">Движение</span><span class="tab">Внешность</span><span class="tab">Управление</span></div>
+<p class="muted">Нажми на блок, чтобы добавить его в рабочую область. Потом перетаскивай за ⠿.</p>
 <div class="block-list">
 <button class="block motion" data-type="move">➡️ Идти 50 шагов</button>
 <button class="block motion" data-type="up">⬆️ Вверх 30</button>
@@ -41,15 +37,23 @@ input{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff22;back
 <button class="block control" data-type="repeat">🔁 Повторить 3 раза</button>
 <button class="block control" data-type="forever">♾️ Повторять всегда</button>
 <button class="block control" data-type="ifLeft">❓ Если котик слева</button>
-<button class="block control" data-type="ifRight">↪️ Иначе (котик справа)</button>
+<button class="block control" data-type="ifRight">↪️ Если котик справа</button>
 </div>
-<h2 style="margin-top:18px">Моя программа</h2>
-<div class="workspace" id="workspace"><div class="empty" id="empty">Нажимай на блоки выше, чтобы добавить их сюда. Затем перетаскивай блоки за ручку ⠿, чтобы менять порядок и вкладывать их в циклы/условия.</div></div>
-<div class="toolbar"><button class="secondary" id="clear">Очистить программу</button><button class="secondary" id="save">Сохранить</button></div>
+</section>
+<section class="panel" id="workspacePanel">
+<h2>🧱 Рабочая область</h2>
+<p class="muted">Собирай программу здесь: перетаскивай блоки за ручку ⠿ и ставь их в нужное место.</p>
+<div class="workspace" id="workspace"><div class="empty" id="empty">Перетащи сюда блоки или нажми на блок слева. Собери свою программу! 🐱</div></div>
+<div class="toolbar"><button class="secondary" id="clear">Очистить</button><button class="secondary" id="save">Сохранить</button></div>
 <p class="muted" id="saveStatus">Проект сохраняется на этом устройстве.</p>
 </section>
+<section class="panel" id="stagePanel">
+<h2>🎮 Сцена</h2><div class="stage" id="stage"><div id="sprite">🐱</div><div class="bubble" id="bubble"></div></div>
+<div class="toolbar"><button id="run">▶ Запустить</button><button class="secondary" id="stop">■ Стоп</button><button class="secondary" id="reset">↺ Сброс</button></div>
+<p class="muted" id="status">Добавь блоки в программу и нажми «Запустить».</p>
+</section>
 <section class="panel" style="grid-column:1/-1">
-<h2>🛠️ Объект игры</h2><label class="muted" for="emoji">Персонаж (эмодзи)</label><input id="emoji" maxlength="4" value="🐱"><p class="muted">💡 Чтобы вложить действие в цикл или условие, нажми у него «↓ Вложить следующий». Для второй ветки условия нажми «↪ В ИНАЧЕ». Можно вкладывать целые последовательности. «Повторять всегда» остановится кнопкой «Стоп».</p>
+<h2>🛠️ Объект игры</h2><label class="muted" for="emoji">Персонаж (эмодзи)</label><input id="emoji" maxlength="4" value="🐱"><p class="muted">💡 В циклах и условиях можно размещать вложенные действия. «Повторять всегда» остановится кнопкой «Стоп».</p>
 </section></main>
 <script>
 const workspace=document.querySelector('#workspace'),sprite=document.querySelector('#sprite'),status=document.querySelector('#status'),bubble=document.querySelector('#bubble');
