@@ -11,7 +11,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns: minmax(0,1.1fr) minmax(280px,.9fr);gap:15px}
 .panel{background:#1b1929eF;border:1px solid #ffffff16;border-radius:18px;padding:14px;box-shadow:0 12px 40px #0003}.panel h2{font-size:15px;margin:0 0 12px;color:#e8ddff}
 .stage{height:300px;background:linear-gradient(#29233d,#171626);border:1px solid #ffffff20;border-radius:14px;position:relative;overflow:hidden;touch-action:manipulation}
-#sprite{position:absolute;left:45%;top:42%;font-size:58px;transform:translate(-50%,-50%);transition:left .35s,top .35s}
+#sprite{position:absolute;left:45%;top:42%;font-size:58px;transform:translate(-50%,-50%);transition:left .35s,top .35s}.bubble{display:none;position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:80%;padding:10px 14px;border-radius:16px;background:#fff;color:#29233d;font-weight:700;box-shadow:0 5px 18px #0005;text-align:center;overflow-wrap:anywhere}.bubble:after{content:'';position:absolute;left:50%;bottom:-8px;border-width:9px 8px 0;border-style:solid;border-color:#fff transparent transparent;transform:translateX(-50%)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted);font-size:13px}
 .tabs{display:flex;gap:7px;margin-bottom:12px}.tab{padding:8px 11px;background:var(--panel2);border-radius:10px;font-size:13px}
 .block-list{display:flex;flex-wrap:wrap;gap:8px}.block{padding:10px 12px;border-radius:11px;font-weight:700;font-size:13px;touch-action:manipulation;user-select:none}.motion{background:#6550b8}.looks{background:#b64e91}.control{background:#a66a32}
@@ -25,7 +25,7 @@ input{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff22;back
 <header><div class="logo">💨🐱 <span>Пукни Котик</span></div><div class="muted">редактор 0.1</div></header>
 <main>
 <section class="panel">
-<h2>🎮 Сцена игры</h2><div class="stage" id="stage"><div id="sprite">🐱</div></div>
+<h2>🎮 Сцена игры</h2><div class="stage" id="stage"><div id="sprite">🐱</div><div class="bubble" id="bubble"></div></div>
 <div class="toolbar"><button id="run">▶ Запустить</button><button class="secondary" id="stop">■ Стоп</button><button class="secondary" id="reset">↺ Сброс</button></div>
 <p class="muted" id="status">Добавь блоки в программу и нажми «Запустить».</p>
 </section>
@@ -48,7 +48,7 @@ input{width:100%;padding:11px;border-radius:10px;border:1px solid #ffffff22;back
 <h2>🛠️ Объект игры</h2><label class="muted" for="emoji">Персонаж (эмодзи)</label><input id="emoji" maxlength="4" value="🐱"><p class="muted">Это первый прототип: блоки уже можно добавлять, запускать, удалять и сохранять. Следом сделаем перетаскивание блоков и загрузку собственных картинок.</p>
 </section></main>
 <script>
-const workspace=document.querySelector('#workspace'),sprite=document.querySelector('#sprite'),status=document.querySelector('#status');
+const workspace=document.querySelector('#workspace'),sprite=document.querySelector('#sprite'),status=document.querySelector('#status'),bubble=document.querySelector('#bubble');
 let program=[],running=false,token=0,x=45,y=42;
 const labels={move:'➡️ Идти 50 шагов',up:'⬆️ Вверх 30',say:'💬 Сказать «Привет!»',cat:'🐱 Стать котиком',wait:'⏱ Ждать 1 сек.'};
 function normalizeBlock(block){if(typeof block==='string')block={type:block};const defaults={move:50,up:30,say:'Привет!',wait:1};return {type:block.type,value:block.value??defaults[block.type]??''}}
@@ -56,8 +56,8 @@ function render(){workspace.innerHTML='';if(!program.length){workspace.innerHTML
 document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{if(running)return;const type=b.dataset.type;const defaults={move:50,up:30,say:'Привет!',wait:1};program.push({type,value:defaults[type]??''});render()});
 function place(){sprite.style.left=x+'%';sprite.style.top=y+'%'}
 function sleep(ms,id){return new Promise(resolve=>setTimeout(()=>resolve(id===token),ms))}
-async function run(){if(running||!program.length){if(!program.length)status.textContent='Сначала добавь хотя бы один блок.';return}running=true;const id=++token;status.textContent='Программа выполняется…';for(const raw of program){if(id!==token)break;const cmd=normalizeBlock(raw);const amount=Math.max(0,Number(cmd.value)||0);if(cmd.type==='move'){x=Math.min(90,x+amount/5);place()}if(cmd.type==='up'){y=Math.max(12,y-amount/5);place()}if(cmd.type==='say'){sprite.textContent='💬';status.textContent=String(cmd.value||'');if(!await sleep(800,id))break;sprite.textContent=document.querySelector('#emoji').value||'🐱'}if(cmd.type==='cat'){sprite.textContent=document.querySelector('#emoji').value||'🐱'}if(cmd.type==='wait'){if(!await sleep(amount*1000,id))break}else{if(!await sleep(350,id))break}}running=false;if(id===token)status.textContent='Готово! 🎉'}
-document.querySelector('#run').onclick=run;document.querySelector('#stop').onclick=()=>{token++;running=false;status.textContent='Остановлено.'};document.querySelector('#reset').onclick=()=>{token++;running=false;x=45;y=42;sprite.textContent=document.querySelector('#emoji').value||'🐱';place();status.textContent='Сцена сброшена.'};document.querySelector('#clear').onclick=()=>{program=[];render()};document.querySelector('#emoji').oninput=e=>{if(!running)sprite.textContent=e.target.value||'🐱'};
+async function run(){if(running||!program.length){if(!program.length)status.textContent='Сначала добавь хотя бы один блок.';return}running=true;const id=++token;status.textContent='Программа выполняется…';for(const raw of program){if(id!==token)break;const cmd=normalizeBlock(raw);const amount=Math.max(0,Number(cmd.value)||0);if(cmd.type==='move'){x=Math.min(90,x+amount/5);place()}if(cmd.type==='up'){y=Math.max(12,y-amount/5);place()}if(cmd.type==='say'){bubble.textContent=String(cmd.value||'Привет!');bubble.style.display='block';status.textContent='Котик говорит: '+bubble.textContent;if(!await sleep(2200,id))break;bubble.style.display='none'}if(cmd.type==='cat'){sprite.textContent=document.querySelector('#emoji').value||'🐱'}if(cmd.type==='wait'){if(!await sleep(amount*1000,id))break}else{if(!await sleep(350,id))break}}running=false;if(id===token)status.textContent='Готово! 🎉'}
+document.querySelector('#run').onclick=run;document.querySelector('#stop').onclick=()=>{token++;running=false;bubble.style.display='none';status.textContent='Остановлено.'};document.querySelector('#reset').onclick=()=>{token++;running=false;bubble.style.display='none';x=45;y=42;sprite.textContent=document.querySelector('#emoji').value||'🐱';place();status.textContent='Сцена сброшена.'};document.querySelector('#clear').onclick=()=>{program=[];render()};document.querySelector('#emoji').oninput=e=>{if(!running)sprite.textContent=e.target.value||'🐱'};
 document.querySelector('#save').onclick=()=>{localStorage.setItem('pukni-kotik-project',JSON.stringify({program,emoji:document.querySelector('#emoji').value}));document.querySelector('#saveStatus').textContent='Сохранено на этом устройстве ✓'};
 try{const saved=JSON.parse(localStorage.getItem('pukni-kotik-project'));if(saved){program=Array.isArray(saved.program)?saved.program.map(normalizeBlock).filter(v=>labels[v.type]):[];document.querySelector('#emoji').value=saved.emoji||'🐱';sprite.textContent=saved.emoji||'🐱';render()}}catch(e){}
 </script></body></html>
